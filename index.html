@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Taste of China · December 2026</title>
+<style>
+  :root {
+    --ink: #f4ede4;
+    --muted: rgba(244, 237, 228, 0.62);
+    --accent: #e0563a;
+    --gold: #d9b26a;
+    --bg: #0e0b09;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* ---------- Stage ---------- */
+  #stage { position: fixed; inset: 0; }
+  .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; pointer-events: none; }
+  .slide.active { opacity: 1; }
+  .slide .backdrop {
+    position: absolute; inset: -60px; background-size: cover; background-position: center;
+    filter: blur(48px) brightness(0.38) saturate(1.25); transform: scale(1.1);
+  }
+  .slide img {
+    position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%;
+    width: auto; height: auto; object-fit: contain; display: block;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+  }
+  .slide.active img { animation: drift var(--dur, 6s) ease-out forwards; }
+  @keyframes drift { from { transform: scale(1.0); } to { transform: scale(1.045); } }
+  .paused .slide.active img { animation-play-state: paused; }
+
+  /* Chapter card */
+  .chapter { display: flex; align-items: center; justify-content: center; text-align: center;
+    background: radial-gradient(ellipse at center, #2a1a12 0%, var(--bg) 70%); }
+  .chapter .inner { transform: translateY(12px); opacity: 0; transition: all 1.2s ease 0.2s; }
+  .chapter.active .inner { transform: none; opacity: 1; }
+  .chapter .num { font-family: var(--sans); letter-spacing: 0.35em; font-size: 13px; color: var(--gold); text-transform: uppercase; }
+  .chapter h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(40px, 7vw, 92px); margin: 18px 0 10px; letter-spacing: 0.01em; }
+  .chapter .sub { color: var(--muted); font-size: 16px; letter-spacing: 0.08em; }
+  .chapter .rule { width: 56px; height: 2px; background: var(--accent); margin: 22px auto 0; }
+
+  /* ---------- Caption ---------- */
+  #caption {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 80px 40px 34px;
+    background: linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0));
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 24px;
+    transition: opacity 0.5s ease; pointer-events: none;
+  }
+  #caption .meal { font-family: var(--serif); font-size: clamp(26px, 3.2vw, 40px); line-height: 1; }
+  #caption .meta { margin-top: 10px; color: var(--muted); font-size: 14px; letter-spacing: 0.06em; }
+  #caption .meta b { color: var(--gold); font-weight: 600; }
+  #caption .file { color: rgba(244,237,228,0.35); font-size: 12px; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
+  #caption.hidden { opacity: 0; }
+
+  /* ---------- Top bar ---------- */
+  #topbar { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center;
+    padding: 18px 26px; background: linear-gradient(to bottom, rgba(0,0,0,0.55), rgba(0,0,0,0)); transition: opacity 0.5s; z-index: 5; }
+  #topbar .title { font-family: var(--serif); font-size: 18px; letter-spacing: 0.02em; }
+  #topbar .title span { color: var(--accent); }
+  #counter { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; letter-spacing: 0.08em; }
+  .controls { display: flex; gap: 6px; align-items: center; }
+  .ctl { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); opacity: 0.85;
+    transition: background 0.2s, opacity 0.2s; }
+  .ctl:hover { background: rgba(255,255,255,0.12); opacity: 1; }
+  .ctl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Side arrows */
+  .nav { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 120px; display: grid; place-items: center;
+    opacity: 0; transition: opacity 0.3s; z-index: 4; }
+  .nav svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 1.6; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6)); }
+  #prev { left: 10px; } #next { right: 10px; }
+  body:not(.idle) .nav { opacity: 0.7; }
+  .nav:hover { opacity: 1 !important; }
+
+  /* Progress */
+  #progress { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--accent); width: 0; z-index: 6; }
+  #progress.run { transition: width linear; }
+
+  body.idle #topbar, body.idle .nav { opacity: 0; }
+  body.idle { cursor: none; }
+
+  /* ---------- Intro ---------- */
+  #intro { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; text-align: center;
+    background: var(--bg); transition: opacity 0.9s ease; }
+  #intro.gone { opacity: 0; pointer-events: none; }
+  #intro .mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-auto-rows: 1fr; opacity: 0.22; }
+  #intro .mosaic div { background-size: cover; background-position: center; }
+  #intro .veil { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(14,11,9,0.55) 0%, rgba(14,11,9,0.96) 75%); }
+  #intro .content { position: relative; max-width: 720px; padding: 24px; }
+  #intro .kicker { letter-spacing: 0.4em; font-size: 12px; color: var(--gold); text-transform: uppercase; }
+  #intro h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(48px, 9vw, 112px); line-height: 0.95; margin: 22px 0 18px; }
+  #intro h1 em { font-style: italic; color: var(--accent); }
+  #intro p { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0 auto 34px; max-width: 520px; }
+  #intro .route { font-family: var(--serif); font-size: 18px; color: var(--ink); margin-bottom: 36px; letter-spacing: 0.02em; }
+  #intro .route i { color: var(--accent); font-style: normal; padding: 0 8px; }
+  #start { padding: 14px 34px; border: 1px solid rgba(244,237,228,0.4); border-radius: 999px; letter-spacing: 0.2em; font-size: 13px;
+    text-transform: uppercase; transition: all 0.25s; }
+  #start:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  #intro .hint { margin-top: 22px; font-size: 12px; color: rgba(244,237,228,0.4); letter-spacing: 0.06em; }
+
+  /* ---------- Grid overview ---------- */
+  #grid { position: fixed; inset: 0; z-index: 15; background: #0a0807; overflow-y: auto; padding: 80px 32px 40px;
+    opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+  #grid.open { opacity: 1; pointer-events: auto; }
+  #grid h3 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 26px 0 14px; color: var(--ink); }
+  #grid h3 small { font-family: var(--sans); font-size: 13px; color: var(--muted); margin-left: 10px; letter-spacing: 0.06em; }
+  #grid .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  #grid button { aspect-ratio: 4/3; background-size: cover; background-position: center; border-radius: 6px; position: relative;
+    outline: 2px solid transparent; transition: transform 0.2s, outline-color 0.2s; }
+  #grid button:hover { transform: translateY(-2px); outline-color: var(--gold); }
+  #grid button.current { outline-color: var(--accent); }
+  #grid button span { position: absolute; left: 8px; bottom: 6px; font-size: 11px; letter-spacing: 0.05em; text-shadow: 0 1px 4px #000; }
+  #gridClose { position: fixed; top: 18px; right: 22px; z-index: 16; }
+
+  @media (max-width: 640px) {
+    #caption { padding: 60px 18px 22px; }
+    #topbar .title { display: none; }
+    .nav { width: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="intro">
+  <div class="mosaic" id="mosaic"></div>
+  <div class="veil"></div>
+  <div class="content">
+    <div class="kicker">China · December 2026</div>
+    <h1>A Taste <em>of</em> China</h1>
+    <div class="route" id="route"></div>
+    <p id="introText"></p>
+    <button id="start">Begin</button>
+    <div class="hint">← → to browse · Space to pause · F fullscreen · G grid</div>
+  </div>
+</div>
+
+<div id="stage"></div>
+
+<div id="topbar">
+  <div class="title">A Taste <span>of</span> China</div>
+  <div class="controls">
+    <span id="counter"></span>
+    <button class="ctl" id="playBtn" title="Play / pause (Space)"></button>
+    <button class="ctl" id="gridBtn" title="All photos (G)">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
+    </button>
+    <button class="ctl" id="fsBtn" title="Fullscreen (F)">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+  </div>
+</div>
+
+<button class="nav" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+<button class="nav" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+
+<div id="caption" class="hidden">
+  <div>
+    <div class="meal" id="capMeal"></div>
+    <div class="meta" id="capMeta"></div>
+  </div>
+  <div class="file" id="capFile"></div>
+</div>
+
+<div id="progress"></div>
+
+<div id="grid"></div>
+<button class="ctl" id="gridClose" style="display:none" title="Close (Esc)">
+  <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+</button>
+
+<script>
+const PHOTOS = [{"src": "photos/IMG_4029.jpg", "file": "IMG_4029", "place": "Tengchong · Yunnan", "date": "Dec 2", "meal": "Dinner", "time": "17:13", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4036.jpg", "file": "IMG_4036", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Breakfast", "time": "08:02", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4114.jpg", "file": "IMG_4114", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Dinner", "time": "19:58", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4119.jpg", "file": "IMG_4119", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Dinner", "time": "20:28", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4242.jpg", "file": "IMG_4242", "place": "Tengchong · Yunnan", "date": "Dec 4", "meal": "Afternoon", "time": "15:51", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4246.jpg", "file": "IMG_4246", "place": "Tengchong · Yunnan", "date": "Dec 4", "meal": "Dinner", "time": "20:11", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4250.jpg", "file": "IMG_4250", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "08:57", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4252.jpg", "file": "IMG_4252", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "09:02", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4253.jpg", "file": "IMG_4253", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "09:04", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4367.jpg", "file": "IMG_4367", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:51", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4368.jpg", "file": "IMG_4368", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:59", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4372.jpg", "file": "IMG_4372", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Breakfast", "time": "08:19", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4392.jpg", "file": "IMG_4392", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Lunch", "time": "13:03", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4443.jpg", "file": "IMG_4443", "place": "Panyu · Guangzhou", "date": "Dec 9", "meal": "Breakfast", "time": "10:00", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4472.jpg", "file": "IMG_4472", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "08:50", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4474.jpg", "file": "IMG_4474", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "09:01", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4475.jpg", "file": "IMG_4475", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "09:03", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4499.jpg", "file": "IMG_4499", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "15:45", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4504.jpg", "file": "IMG_4504", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "16:14", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4514.jpg", "file": "IMG_4514", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Dinner", "time": "19:43", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4520.jpg", "file": "IMG_4520", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Breakfast", "time": "10:02", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4533.jpg", "file": "IMG_4533", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "17:54", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4536.jpg", "file": "IMG_4536", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "18:17", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4538.jpg", "file": "IMG_4538", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "18:19", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4547.jpg", "file": "IMG_4547", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:19", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4548.jpg", "file": "IMG_4548", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:33", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4549.jpg", "file": "IMG_4549", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:33", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4557.jpg", "file": "IMG_4557", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:13", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4558.jpg", "file": "IMG_4558", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:14", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4559.jpg", "file": "IMG_4559", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:34", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4643.jpg", "file": "IMG_4643", "place": "Nanning · Guangxi", "date": "Dec 15", "meal": "Breakfast", "time": "08:18", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4655.jpg", "file": "IMG_4655", "place": "Nanning · Guangxi", "date": "Dec 15", "meal": "Late night", "time": "21:50", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4667.jpg", "file": "IMG_4667", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "12:28", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4669.jpg", "file": "IMG_4669", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:02", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4671.jpg", "file": "IMG_4671", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:51", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4672.jpg", "file": "IMG_4672", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:58", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4681.jpg", "file": "IMG_4681", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Breakfast", "time": "10:27", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4683.jpg", "file": "IMG_4683", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4685.jpg", "file": "IMG_4685", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4686.jpg", "file": "IMG_4686", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4687.jpg", "file": "IMG_4687", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "13:45", "region": "Guangzhou", "province": "Guangdong"}];
+
+const PHOTO_MS = 6000, CHAPTER_MS = 3200;
+const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>';
+const ICON_PLAY  = '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>';
+
+// Build sequence with a chapter card whenever the place changes
+const chapters = [];
+const seq = [];
+PHOTOS.forEach((p, i) => {
+  if (i === 0 || p.region !== PHOTOS[i - 1].region) {
+    const ch = { type: 'chapter', region: p.region, province: p.province, n: chapters.length + 1, photos: [] };
+    chapters.push(ch); seq.push(ch);
+  }
+  const ch = chapters[chapters.length - 1];
+  p.type = 'photo'; p.n = PHOTOS.indexOf(p) + 1; p.chapter = ch;
+  ch.photos.push(p); seq.push(p);
+});
+chapters.forEach(ch => {
+  const ds = [...new Set(ch.photos.map(p => p.date))];
+  ch.range = ds.length > 1 ? `${ds[0]} – ${ds[ds.length - 1].replace(/^Dec /, '')}` : ds[0];
+});
+
+// Intro
+const uniqPlaces = chapters.map(c => c.region);
+document.getElementById('route').innerHTML = uniqPlaces.join('<i>→</i>');
+document.getElementById('introText').textContent =
+  `${PHOTOS.length} dishes from two weeks on the road — Yunnan's mountain kitchens, Cantonese classics in Shunde and Guangzhou, and hot pot in Nanning.`;
+const mosaic = document.getElementById('mosaic');
+const mosaicPicks = [...PHOTOS].sort(() => Math.random() - 0.5);
+for (let i = 0; i < 40; i++) {
+  const d = document.createElement('div');
+  d.style.backgroundImage = `url("${mosaicPicks[i % mosaicPicks.length].src}")`;
+  mosaic.appendChild(d);
+}
+
+// Stage
+const stage = document.getElementById('stage');
+const els = seq.map(item => {
+  const el = document.createElement('div');
+  if (item.type === 'chapter') {
+    el.className = 'slide chapter';
+    el.innerHTML = `<div class="inner"><div class="num">Stop ${item.n} of ${chapters.length}</div>
+      <h2>${item.region}</h2>
+      <div class="sub">${item.province} &nbsp;·&nbsp; ${item.range} &nbsp;·&nbsp; ${item.photos.length} dishes</div>
+      <div class="rule"></div></div>`;
+  } else {
+    el.className = 'slide';
+    el.dataset.src = item.src;
+  }
+  stage.appendChild(el);
+  return el;
+});
+function load(i) {
+  const el = els[i]; if (!el || el.dataset.loaded || !el.dataset.src) return;
+  el.dataset.loaded = 1;
+  el.innerHTML = `<div class="backdrop" style="background-image:url('${el.dataset.src}')"></div><img alt="" src="${el.dataset.src}">`;
+}
+
+let cur = -1, playing = true, timer = null;
+const progress = document.getElementById('progress');
+const cap = document.getElementById('caption');
+const counter = document.getElementById('counter');
+const playBtn = document.getElementById('playBtn');
+
+function show(i) {
+  i = (i + seq.length) % seq.length;
+  if (cur >= 0) els[cur].classList.remove('active');
+  cur = i;
+  [i, i + 1, i + 2, i - 1].forEach(k => load((k + seq.length) % seq.length));
+  const item = seq[i], el = els[i];
+  const dur = item.type === 'chapter' ? CHAPTER_MS : PHOTO_MS;
+  el.style.setProperty('--dur', (dur / 1000 + 1.2) + 's');
+  // restart drift animation
+  const img = el.querySelector('img'); if (img) { img.style.animation = 'none'; img.offsetHeight; img.style.animation = ''; }
+  el.classList.add('active');
+
+  if (item.type === 'photo') {
+    document.getElementById('capMeal').textContent = item.meal;
+    document.getElementById('capMeta').innerHTML = `<b>${item.place}</b> &nbsp;·&nbsp; ${item.date} &nbsp;·&nbsp; ${item.time}`;
+    document.getElementById('capFile').textContent = item.file;
+    cap.classList.remove('hidden');
+    counter.textContent = `${item.n} / ${PHOTOS.length}`;
+  } else {
+    cap.classList.add('hidden');
+    counter.textContent = `Stop ${item.n} / ${chapters.length}`;
+  }
+  schedule(dur);
+}
+function schedule(dur) {
+  clearTimeout(timer);
+  progress.classList.remove('run'); progress.style.width = '0';
+  if (!playing) return;
+  progress.offsetWidth;
+  progress.classList.add('run');
+  progress.style.transitionDuration = dur + 'ms';
+  progress.style.width = '100%';
+  timer = setTimeout(() => show(cur + 1), dur);
+}
+function setPlaying(p) {
+  playing = p;
+  playBtn.innerHTML = p ? ICON_PAUSE : ICON_PLAY;
+  document.body.classList.toggle('paused', !p);
+  schedule(seq[cur]?.type === 'chapter' ? CHAPTER_MS : PHOTO_MS);
+}
+const next = () => show(cur + 1), prev = () => show(cur - 1);
+
+// Grid overview
+const grid = document.getElementById('grid');
+const gridClose = document.getElementById('gridClose');
+chapters.forEach(ch => {
+  const h = document.createElement('h3');
+  h.innerHTML = `${ch.region}<small>${ch.range} · ${ch.photos.length}</small>`;
+  grid.appendChild(h);
+  const row = document.createElement('div'); row.className = 'row';
+  ch.photos.forEach(p => {
+    const b = document.createElement('button');
+    b.style.backgroundImage = `url("${p.src}")`;
+    b.dataset.idx = seq.indexOf(p);
+    b.innerHTML = `<span>${p.meal} · ${p.date}</span>`;
+    b.onclick = () => { toggleGrid(false); show(+b.dataset.idx); };
+    row.appendChild(b);
+  });
+  grid.appendChild(row);
+});
+function toggleGrid(open) {
+  open = open ?? !grid.classList.contains('open');
+  grid.classList.toggle('open', open);
+  gridClose.style.display = open ? '' : 'none';
+  grid.querySelectorAll('button').forEach(b => b.classList.toggle('current', +b.dataset.idx === cur));
+  if (open) { clearTimeout(timer); progress.classList.remove('run'); progress.style.width = '0'; }
+  else setPlaying(playing);
+}
+
+// Fullscreen
+function toggleFs() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+}
+
+// Wiring
+const intro = document.getElementById('intro');
+let started = false;
+function start() { if (started) return; started = true; intro.classList.add('gone'); setPlaying(true); show(0); }
+document.getElementById('start').onclick = start;
+document.getElementById('next').onclick = next;
+document.getElementById('prev').onclick = prev;
+playBtn.onclick = () => setPlaying(!playing);
+document.getElementById('gridBtn').onclick = () => toggleGrid();
+gridClose.onclick = () => toggleGrid(false);
+document.getElementById('fsBtn').onclick = toggleFs;
+stage.onclick = () => started && next();
+
+document.addEventListener('keydown', e => {
+  if (!started) { if (['Enter', ' ', 'ArrowRight'].includes(e.key)) { e.preventDefault(); start(); } return; }
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') next();
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
+  else if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key === 'f' || e.key === 'F') toggleFs();
+  else if (e.key === 'g' || e.key === 'G') toggleGrid();
+  else if (e.key === 'Escape' && grid.classList.contains('open')) toggleGrid(false);
+  else if (e.key === 'Home') show(0);
+  else if (e.key === 'End') show(seq.length - 1);
+});
+
+// Swipe
+let tx = null;
+stage.addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
+stage.addEventListener('touchend', e => {
+  if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null;
+  if (Math.abs(dx) > 40) { dx < 0 ? next() : prev(); }
+});
+
+// Auto-hide chrome when idle
+let idleT;
+function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => document.body.classList.add('idle'), 2500); }
+['mousemove', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
+wake();
+playBtn.innerHTML = ICON_PAUSE;
+</script>
+</body>
+</html>
