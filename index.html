@@ -208,7 +208,7 @@ chapters.forEach(ch => {
 const uniqPlaces = chapters.map(c => c.region);
 document.getElementById('route').innerHTML = uniqPlaces.join('<i>→</i>');
 document.getElementById('introText').textContent =
-  `${PHOTOS.length} dishes from two weeks on the road — Yunnan's mountain kitchens, Cantonese classics in Shunde and Guangzhou, and hot pot in Nanning.`;
+  `${PHOTOS.length} memories from two weeks on the road — Yunnan's mountain kitchens, Cantonese classics in Shunde and Guangzhou, and hot pot in Nanning.`;
 const mosaic = document.getElementById('mosaic');
 const mosaicPicks = [...PHOTOS].sort(() => Math.random() - 0.5);
 for (let i = 0; i < 40; i++) {
@@ -225,7 +225,7 @@ const els = seq.map(item => {
     el.className = 'slide chapter';
     el.innerHTML = `<div class="inner"><div class="num">Stop ${item.n} of ${chapters.length}</div>
       <h2>${item.region}</h2>
-      <div class="sub">${item.province} &nbsp;·&nbsp; ${item.range} &nbsp;·&nbsp; ${item.photos.length} ${item.photos.length === 1 ? 'dish' : 'dishes'}</div>
+      <div class="sub">${item.province} &nbsp;·&nbsp; ${item.range} &nbsp;·&nbsp; ${item.photos.length} ${item.photos.length === 1 ? 'memory' : 'memories'}</div>
       <div class="rule"></div></div>`;
   } else {
     el.className = 'slide';
