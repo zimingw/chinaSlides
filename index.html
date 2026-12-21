@@ -26,7 +26,7 @@
     position: absolute; inset: -60px; background-size: cover; background-position: center;
     filter: blur(48px) brightness(0.38) saturate(1.25); transform: scale(1.1);
   }
-  .slide img {
+  .slide img, .slide video {
     position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%;
     width: auto; height: auto; object-fit: contain; display: block;
     box-shadow: 0 30px 80px rgba(0,0,0,0.55);
@@ -68,6 +68,7 @@
   .ctl { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); opacity: 0.85;
     transition: background 0.2s, opacity 0.2s; }
   .ctl:hover { background: rgba(255,255,255,0.12); opacity: 1; }
+  .ctl[hidden] { display: none; }
   .ctl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* Side arrows */
@@ -116,6 +117,8 @@
   #grid button:hover { transform: translateY(-2px); outline-color: var(--gold); }
   #grid button.current { outline-color: var(--accent); }
   #grid button span { position: absolute; left: 8px; bottom: 6px; font-size: 11px; letter-spacing: 0.05em; text-shadow: 0 1px 4px #000; }
+  #grid button.video::after { content: ""; position: absolute; top: 9px; right: 9px; border-style: solid;
+    border-width: 7px 0 7px 12px; border-color: transparent transparent transparent #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.8)); }
   #gridClose { position: fixed; top: 18px; right: 22px; z-index: 16; }
 
   @media (max-width: 640px) {
@@ -136,7 +139,7 @@
     <div class="route" id="route"></div>
     <p id="introText"></p>
     <button id="start">Begin</button>
-    <div class="hint">← → to browse · Space to pause · F fullscreen · G grid</div>
+    <div class="hint">← → to browse · Space to pause · M sound · F fullscreen · G grid</div>
   </div>
 </div>
 
@@ -146,6 +149,7 @@
   <div class="title">A Taste <span>of</span> China</div>
   <div class="controls">
     <span id="counter"></span>
+    <button class="ctl" id="soundBtn" hidden></button>
     <button class="ctl" id="playBtn" title="Play / pause (Space)"></button>
     <button class="ctl" id="gridBtn" title="All photos (G)">
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>
@@ -175,11 +179,13 @@
 </button>
 
 <script>
-const PHOTOS = [{"src": "photos/IMG_4029.jpg", "file": "IMG_4029", "place": "Tengchong · Yunnan", "date": "Dec 2", "meal": "Dinner", "time": "17:13", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4036.jpg", "file": "IMG_4036", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Breakfast", "time": "08:02", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4114.jpg", "file": "IMG_4114", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Dinner", "time": "19:58", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4119.jpg", "file": "IMG_4119", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Dinner", "time": "20:28", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4242.jpg", "file": "IMG_4242", "place": "Tengchong · Yunnan", "date": "Dec 4", "meal": "Afternoon", "time": "15:51", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4246.jpg", "file": "IMG_4246", "place": "Tengchong · Yunnan", "date": "Dec 4", "meal": "Dinner", "time": "20:11", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4250.jpg", "file": "IMG_4250", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "08:57", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4252.jpg", "file": "IMG_4252", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "09:02", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4253.jpg", "file": "IMG_4253", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "09:04", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4367.jpg", "file": "IMG_4367", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:51", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4368.jpg", "file": "IMG_4368", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:59", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4372.jpg", "file": "IMG_4372", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Breakfast", "time": "08:19", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4392.jpg", "file": "IMG_4392", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Lunch", "time": "13:03", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4443.jpg", "file": "IMG_4443", "place": "Panyu · Guangzhou", "date": "Dec 9", "meal": "Breakfast", "time": "10:00", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4472.jpg", "file": "IMG_4472", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "08:50", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4474.jpg", "file": "IMG_4474", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "09:01", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4475.jpg", "file": "IMG_4475", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "09:03", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4499.jpg", "file": "IMG_4499", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "15:45", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4504.jpg", "file": "IMG_4504", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "16:14", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4514.jpg", "file": "IMG_4514", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Dinner", "time": "19:43", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4520.jpg", "file": "IMG_4520", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Breakfast", "time": "10:02", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4533.jpg", "file": "IMG_4533", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "17:54", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4536.jpg", "file": "IMG_4536", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "18:17", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4538.jpg", "file": "IMG_4538", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "18:19", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4547.jpg", "file": "IMG_4547", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:19", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4548.jpg", "file": "IMG_4548", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:33", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4549.jpg", "file": "IMG_4549", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:33", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4557.jpg", "file": "IMG_4557", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:13", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4558.jpg", "file": "IMG_4558", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:14", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4559.jpg", "file": "IMG_4559", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:34", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4643.jpg", "file": "IMG_4643", "place": "Nanning · Guangxi", "date": "Dec 15", "meal": "Breakfast", "time": "08:18", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4655.jpg", "file": "IMG_4655", "place": "Nanning · Guangxi", "date": "Dec 15", "meal": "Late night", "time": "21:50", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4667.jpg", "file": "IMG_4667", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "12:28", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4669.jpg", "file": "IMG_4669", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:02", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4671.jpg", "file": "IMG_4671", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:51", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4672.jpg", "file": "IMG_4672", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:58", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4681.jpg", "file": "IMG_4681", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Breakfast", "time": "10:27", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4683.jpg", "file": "IMG_4683", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4685.jpg", "file": "IMG_4685", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4686.jpg", "file": "IMG_4686", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4687.jpg", "file": "IMG_4687", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "13:45", "region": "Guangzhou", "province": "Guangdong"}];
+const PHOTOS = [{"src": "photos/IMG_4029.jpg", "file": "IMG_4029", "place": "Tengchong · Yunnan", "date": "Dec 2", "meal": "Dinner", "time": "17:13", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4036.jpg", "file": "IMG_4036", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Breakfast", "time": "08:02", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4071.jpg", "file": "IMG_4071", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Afternoon", "time": "14:35", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4114.jpg", "file": "IMG_4114", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Dinner", "time": "19:58", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4119.jpg", "file": "IMG_4119", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Dinner", "time": "20:28", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4121.jpg", "file": "IMG_4121", "place": "Tengchong · Yunnan", "date": "Dec 3", "meal": "Dinner", "time": "20:38", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4242.jpg", "file": "IMG_4242", "place": "Tengchong · Yunnan", "date": "Dec 4", "meal": "Afternoon", "time": "15:51", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4246.jpg", "file": "IMG_4246", "place": "Tengchong · Yunnan", "date": "Dec 4", "meal": "Dinner", "time": "20:11", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4250.jpg", "file": "IMG_4250", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "08:57", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4252.jpg", "file": "IMG_4252", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "09:02", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4253.jpg", "file": "IMG_4253", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Breakfast", "time": "09:04", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4289.jpg", "file": "IMG_4289", "place": "Tengchong · Yunnan", "date": "Dec 5", "meal": "Afternoon", "time": "15:21", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4336.jpg", "file": "IMG_4336", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Breakfast", "time": "10:05", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4365.jpg", "file": "IMG_4365", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:46", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4367.jpg", "file": "IMG_4367", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:51", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4368.jpg", "file": "IMG_4368", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:59", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4369.jpg", "file": "IMG_4369", "place": "Tengchong · Yunnan", "date": "Dec 6", "meal": "Afternoon", "time": "16:59", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4372.jpg", "file": "IMG_4372", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Breakfast", "time": "08:19", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4392.jpg", "file": "IMG_4392", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Lunch", "time": "13:03", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4409.jpg", "file": "IMG_4409", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Dinner", "time": "19:22", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4413.jpg", "file": "IMG_4413", "place": "Tengchong · Yunnan", "date": "Dec 7", "meal": "Dinner", "time": "19:54", "region": "Tengchong", "province": "Yunnan"}, {"src": "photos/IMG_4443.jpg", "file": "IMG_4443", "place": "Panyu · Guangzhou", "date": "Dec 9", "meal": "Breakfast", "time": "10:00", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4446.jpg", "file": "IMG_4446", "place": "Panyu · Guangzhou", "date": "Dec 9", "meal": "Breakfast", "time": "10:06", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4472.jpg", "file": "IMG_4472", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "08:50", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4474.jpg", "file": "IMG_4474", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "09:01", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4475.jpg", "file": "IMG_4475", "place": "Panyu · Guangzhou", "date": "Dec 10", "meal": "Breakfast", "time": "09:03", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4497.jpg", "file": "IMG_4497", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "15:40", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4499.jpg", "file": "IMG_4499", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "15:45", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4500.jpg", "file": "IMG_4500", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "15:46", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4504.jpg", "file": "IMG_4504", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Afternoon", "time": "16:14", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4514.jpg", "file": "IMG_4514", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Dinner", "time": "19:43", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4515.jpg", "file": "IMG_4515", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Dinner", "time": "19:51", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4517.jpg", "file": "IMG_4517", "place": "Shunde · Foshan", "date": "Dec 10", "meal": "Dinner", "time": "20:27", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4520.jpg", "file": "IMG_4520", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Breakfast", "time": "10:02", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4521.jpg", "video": "photos/IMG_4521.mp4", "file": "IMG_4521", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Breakfast", "time": "10:11", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4533.jpg", "file": "IMG_4533", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "17:54", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4536.jpg", "file": "IMG_4536", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "18:17", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4537.jpg", "file": "IMG_4537", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "18:19", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4538.jpg", "file": "IMG_4538", "place": "Shunde · Foshan", "date": "Dec 11", "meal": "Dinner", "time": "18:19", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4547.jpg", "file": "IMG_4547", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:19", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4548.jpg", "file": "IMG_4548", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:33", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4549.jpg", "file": "IMG_4549", "place": "Shunde · Foshan", "date": "Dec 12", "meal": "Breakfast", "time": "08:33", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4557.jpg", "file": "IMG_4557", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:13", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4558.jpg", "file": "IMG_4558", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:14", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4559.jpg", "file": "IMG_4559", "place": "Panyu · Guangzhou", "date": "Dec 12", "meal": "Lunch", "time": "12:34", "region": "Guangzhou & Shunde", "province": "Guangdong"}, {"src": "photos/IMG_4643.jpg", "file": "IMG_4643", "place": "Nanning · Guangxi", "date": "Dec 15", "meal": "Breakfast", "time": "08:18", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4655.jpg", "file": "IMG_4655", "place": "Nanning · Guangxi", "date": "Dec 15", "meal": "Late night", "time": "21:50", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4661.jpg", "file": "IMG_4661", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "12:15", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4663.jpg", "file": "IMG_4663", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "12:20", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4667.jpg", "file": "IMG_4667", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "12:28", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4669.jpg", "file": "IMG_4669", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:02", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4671.jpg", "file": "IMG_4671", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:51", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4672.jpg", "file": "IMG_4672", "place": "Nanning · Guangxi", "date": "Dec 16", "meal": "Lunch", "time": "13:58", "region": "Nanning", "province": "Guangxi"}, {"src": "photos/IMG_4681.jpg", "file": "IMG_4681", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Breakfast", "time": "10:27", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4683.jpg", "file": "IMG_4683", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4685.jpg", "file": "IMG_4685", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4686.jpg", "file": "IMG_4686", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "10:52", "region": "Guangzhou", "province": "Guangdong"}, {"src": "photos/IMG_4687.jpg", "file": "IMG_4687", "place": "Liwan · Guangzhou", "date": "Dec 17", "meal": "Lunch", "time": "13:45", "region": "Guangzhou", "province": "Guangdong"}];
 
 const PHOTO_MS = 6000, CHAPTER_MS = 3200;
 const ICON_PAUSE = '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>';
 const ICON_PLAY  = '<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>';
+const ICON_MUTED = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg>';
+const ICON_SOUND = '<svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/></svg>';
 
 // Build sequence with a chapter card whenever the place changes
 const chapters = [];
@@ -228,21 +234,56 @@ const els = seq.map(item => {
   stage.appendChild(el);
   return el;
 });
+// Entries with a "video" field play that file; "src" is its poster frame (used for the backdrop, grid and intro).
 function load(i) {
   const el = els[i]; if (!el || el.dataset.loaded || !el.dataset.src) return;
   el.dataset.loaded = 1;
-  el.innerHTML = `<div class="backdrop" style="background-image:url('${el.dataset.src}')"></div><img alt="" src="${el.dataset.src}">`;
+  const item = seq[i];
+  el.innerHTML = `<div class="backdrop" style="background-image:url('${item.src}')"></div>` + (item.video
+    ? `<video src="${item.video}" poster="${item.src}" muted playsinline preload="auto"></video>`
+    : `<img alt="" src="${item.src}">`);
+  const v = el.querySelector('video');
+  if (v) {
+    v.addEventListener('loadedmetadata', () => { if (curVideo() === v) schedule(); });
+    v.addEventListener('ended', () => { if (curVideo() === v && playing) show(cur + 1); });
+    v.addEventListener('error', () => videoFailed(v));
+  }
 }
 
-let cur = -1, playing = true, timer = null;
+let cur = -1, playing = true, timer = null, soundOn = false;
 const progress = document.getElementById('progress');
 const cap = document.getElementById('caption');
 const counter = document.getElementById('counter');
 const playBtn = document.getElementById('playBtn');
+const soundBtn = document.getElementById('soundBtn');
+
+// The current slide's video, unless it couldn't play (then its poster is shown like a photo)
+function curVideo() {
+  const v = els[cur]?.querySelector('video');
+  return v && !v.dataset.failed ? v : null;
+}
+function playVideo(v) {
+  v.muted = !soundOn;
+  v.play().catch(e => {
+    if (e.name === 'AbortError' || curVideo() !== v) return;           // interrupted by pause or navigation
+    if (e.name === 'NotAllowedError' && !v.muted) { setSound(false); playVideo(v); }  // browser blocked sound
+    else videoFailed(v);
+  });
+}
+function videoFailed(v) {
+  v.dataset.failed = 1;
+  if (els[cur]?.contains(v)) schedule();
+}
+function setSound(on) {
+  soundOn = on;
+  soundBtn.innerHTML = on ? ICON_SOUND : ICON_MUTED;
+  soundBtn.title = on ? 'Mute (M)' : 'Sound on (M)';
+  const v = curVideo(); if (v) v.muted = !on;
+}
 
 function show(i) {
   i = (i + seq.length) % seq.length;
-  if (cur >= 0) els[cur].classList.remove('active');
+  if (cur >= 0) { els[cur].classList.remove('active'); els[cur].querySelector('video')?.pause(); }
   cur = i;
   [i, i + 1, i + 2, i - 1].forEach(k => load((k + seq.length) % seq.length));
   const item = seq[i], el = els[i];
@@ -250,7 +291,9 @@ function show(i) {
   el.style.setProperty('--dur', (dur / 1000 + 1.2) + 's');
   // restart drift animation
   const img = el.querySelector('img'); if (img) { img.style.animation = 'none'; img.offsetHeight; img.style.animation = ''; }
+  const video = el.querySelector('video'); if (video) video.currentTime = 0;
   el.classList.add('active');
+  soundBtn.hidden = !item.video;
 
   if (item.type === 'photo') {
     document.getElementById('capMeal').textContent = item.meal;
@@ -262,23 +305,33 @@ function show(i) {
     cap.classList.add('hidden');
     counter.textContent = `Stop ${item.n} / ${chapters.length}`;
   }
-  schedule(dur);
+  schedule();
 }
-function schedule(dur) {
+// Photos and chapter cards advance on a timer; videos play to the end, then advance.
+function schedule() {
   clearTimeout(timer);
-  progress.classList.remove('run'); progress.style.width = '0';
-  if (!playing) return;
+  progress.classList.remove('run'); progress.style.transitionDuration = ''; progress.style.width = '0';
+  if (cur < 0) return;
+  const v = curVideo();
+  if (!playing) { v?.pause(); return; }
+  let ms = seq[cur].type === 'chapter' ? CHAPTER_MS : PHOTO_MS;
+  if (v) {
+    playVideo(v);
+    if (!isFinite(v.duration)) return;  // 'loadedmetadata' calls schedule() again
+    progress.style.width = (v.currentTime / v.duration * 100) + '%';
+    ms = (v.duration - v.currentTime) * 1000;
+  }
   progress.offsetWidth;
   progress.classList.add('run');
-  progress.style.transitionDuration = dur + 'ms';
+  progress.style.transitionDuration = ms + 'ms';
   progress.style.width = '100%';
-  timer = setTimeout(() => show(cur + 1), dur);
+  if (!v) timer = setTimeout(() => show(cur + 1), ms);
 }
 function setPlaying(p) {
   playing = p;
   playBtn.innerHTML = p ? ICON_PAUSE : ICON_PLAY;
   document.body.classList.toggle('paused', !p);
-  schedule(seq[cur]?.type === 'chapter' ? CHAPTER_MS : PHOTO_MS);
+  schedule();
 }
 const next = () => show(cur + 1), prev = () => show(cur - 1);
 
@@ -294,6 +347,7 @@ chapters.forEach(ch => {
     const b = document.createElement('button');
     b.style.backgroundImage = `url("${p.src}")`;
     b.dataset.idx = seq.indexOf(p);
+    if (p.video) b.classList.add('video');
     b.innerHTML = `<span>${p.meal} · ${p.date}</span>`;
     b.onclick = () => { toggleGrid(false); show(+b.dataset.idx); };
     row.appendChild(b);
@@ -305,7 +359,7 @@ function toggleGrid(open) {
   grid.classList.toggle('open', open);
   gridClose.style.display = open ? '' : 'none';
   grid.querySelectorAll('button').forEach(b => b.classList.toggle('current', +b.dataset.idx === cur));
-  if (open) { clearTimeout(timer); progress.classList.remove('run'); progress.style.width = '0'; }
+  if (open) { clearTimeout(timer); progress.classList.remove('run'); progress.style.width = '0'; curVideo()?.pause(); }
   else setPlaying(playing);
 }
 
@@ -323,6 +377,7 @@ document.getElementById('start').onclick = start;
 document.getElementById('next').onclick = next;
 document.getElementById('prev').onclick = prev;
 playBtn.onclick = () => setPlaying(!playing);
+soundBtn.onclick = () => setSound(!soundOn);
 document.getElementById('gridBtn').onclick = () => toggleGrid();
 gridClose.onclick = () => toggleGrid(false);
 document.getElementById('fsBtn').onclick = toggleFs;
@@ -334,6 +389,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
   else if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
   else if (e.key === 'f' || e.key === 'F') toggleFs();
+  else if (e.key === 'm' || e.key === 'M') setSound(!soundOn);
   else if (e.key === 'g' || e.key === 'G') toggleGrid();
   else if (e.key === 'Escape' && grid.classList.contains('open')) toggleGrid(false);
   else if (e.key === 'Home') show(0);
@@ -354,6 +410,7 @@ function wake() { document.body.classList.remove('idle'); clearTimeout(idleT); i
 ['mousemove', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
 wake();
 playBtn.innerHTML = ICON_PAUSE;
+setSound(false);
 </script>
 </body>
 </html>
